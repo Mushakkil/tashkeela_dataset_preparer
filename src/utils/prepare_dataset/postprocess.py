@@ -1,9 +1,6 @@
 import re
 
-from pyarabic.araby_const import (
-    TASHKEEL,
-    TANWIN
-)
+from pyarabic.araby_const import TASHKEEL
 
 from utils.str_normalizations.normalizers import (
     remove_specials,
@@ -48,7 +45,7 @@ def has_discretes(txt: str) -> str:
         return None
 
     pattern = re.compile(
-        "[" + re.escape("".join(TASHKEEL + TANWIN)) + "]",
+        "[" + re.escape("".join(TASHKEEL)) + "]",
         re.UNICODE
     )
 
