@@ -36,23 +36,24 @@ def text_and_safe_mode_filter(member, path):
     # from https://runebook.dev/en/docs/python/library/tarfile/tarfile.tar_filter
     # with small modification
     """
-    print(f"extracting {member.name.lower()}")
     if member.isdir():
         return member 
     
     # exclude any file that is not in text.txt sub-dir
     if "texts.txt" in Path(member.name).parts[:-1]:
-            # --- Modification for Security ---
-            # The built-in 'data' filter does this, but here's how to do it manually:
-            # Clear high mode bits (setuid, setgid, sticky) and group/other write bits
-            member.mode &= ~stat.S_ISUID  # Clear setuid
-            member.mode &= ~stat.S_ISGID  # Clear setgid
-            member.mode &= ~stat.S_ISVTX  # Clear sticky bit
-            
-            # allow user/group/other to read only
-            member.mode &= 0o444
-            
-            return member
+        print(f"extracting {member.name.lower()}")
+        
+        # --- Modification for Security ---
+        # The built-in 'data' filter does this, but here's how to do it manually:
+        # Clear high mode bits (setuid, setgid, sticky) and group/other write bits
+        member.mode &= ~stat.S_ISUID  # Clear setuid
+        member.mode &= ~stat.S_ISGID  # Clear setgid
+        member.mode &= ~stat.S_ISVTX  # Clear sticky bit
+        
+        # allow user/group/other to read only
+        member.mode &= 0o444
+        
+        return member
     else:
         print(f"Filtering out: {member.name} (not needed)")
         return None
