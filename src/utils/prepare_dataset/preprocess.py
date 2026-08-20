@@ -1,5 +1,3 @@
-# !/bin/env python3
-
 import re 
 
 from utils.str_normalizations.normalizers import (
@@ -30,5 +28,7 @@ def preprocess(txt: str) -> str:
 
     for procedure in procedures: 
         txt = procedure(txt)
+        if not txt:
+            return None
 
     return txt
