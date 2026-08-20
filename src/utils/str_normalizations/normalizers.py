@@ -1,0 +1,26 @@
+import re
+import regex
+import unicodedata
+
+def remove_tags(txt: str) -> str:
+    tags_pattern = r"<.*?>"
+    return re.sub(pattern=tags_pattern, repl="", string=txt)
+
+def remove_digits(txt: str) -> str:
+    digits_pattern = r"\d+"
+    return re.sub(pattern=digits_pattern, repl="", string=txt)
+
+def remove_specials(txt: str) -> str:
+    specials_pattern = r"[-\"\'#/@;؛:_<>{}`﴾﴿ے+=~&*|\(\)\[\]«»%.!?,،a-zA-Z0-9٠-٩]+"
+    return re.sub(pattern=specials_pattern, repl="", string=txt)
+
+def remove_parenthesis(txt: str) -> str:
+    parenthesis_pattern = regex.compile(r"\((?:[^()]++|(?R))*\)")
+    return parenthesis_pattern.sub("", txt)
+
+
+def remove_bidi_controls(txt: str) -> str:
+    if not txt:
+        return None
+
+    return re.sub(r'[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]', '', txt)
