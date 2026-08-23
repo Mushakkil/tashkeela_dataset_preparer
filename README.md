@@ -8,8 +8,8 @@ This repo do the following:
 1. Downloads the dataset from Kaggle hub, then unpacks it (Dataset name is linuxscout/tashkeela)
 2. Extracts relavent data for Arabic diacritization
    - FILENAME: the book name cleaned and connected using "_"
-   - NON_DIACRRITIC: The target, non-diacritize Arabic text
-   - DIACRRITIC: The label, diacritize Arabic text
+   - NON_DIACRRITIC: non-diacritize Arabic text
+   - DIACRRITIC: diacritize Arabic text
 3. Creates Pandas' Dataframe for each book/document
 4. Saves each Dataframe into CSV file and save it into {repo_dir}/Datasets
 
@@ -19,8 +19,12 @@ This repo do the following:
 
 ## How to use it
 ```bash
-git clone http://192.168.100.26:3000/HUiLAA/tashkeela_dataset_preparer
+git clone https://github.com/Mushakkil/tashkeela_dataset_preparer.git
 cd tashkeela_dataset_preparer
+
+# install dependecies
 uv sync
+
+# Run
 uv run python src/app.py
 ```
