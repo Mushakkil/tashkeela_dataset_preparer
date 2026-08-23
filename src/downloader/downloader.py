@@ -64,6 +64,4 @@ def extracted_dataset_exsits() -> bool:
     prevent re-extract existing dataset
     # might be source of future bug. file do exist, but empty. 
     """
-    if list(ARCHIVE_DIST.rglob(OUTPUT_DIR)).__len__() == 390:
-        return True
-    return False
+    return list(ARCHIVE_DIST.rglob(OUTPUT_DIR)).__len__() == 390

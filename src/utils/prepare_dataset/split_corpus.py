@@ -9,7 +9,8 @@ def split_corpus(line: str):
     line = line.replace(':', '\n')
     line = line.replace(';', '\n')
     line = line.replace('؛', '\n')
-    line = line.replace('(', '\n')
+    line = line.replace('?', '\n')
+    line = line.replace('(', '\n') 
     line = line.replace(')', '\n')
     line = line.replace('[', '\n')
     line = line.replace(']', '\n')
@@ -17,7 +18,6 @@ def split_corpus(line: str):
     line = line.replace('}', '\n')
     line = line.replace('«', '\n')
     line = line.replace('»', '\n')
-    line = line.replace('?', '\n')
     
     return line.split("\n")
 
