@@ -8,7 +8,7 @@ import kagglehub
 
 DATASET_NAME = "linuxscout/tashkeela"
 ARCHIVE_DIST = Path(kagglehub.dataset_download(DATASET_NAME, ))
-OUTPUT_DIR = Path("dataset_archived")
+OUTPUT_DIR = Path("datasets_archive")
 
 # Download the dataset from Kaggle, then unpack it into OUTPUT_DIR (dataset_archived)
 def get_dataset():
@@ -26,7 +26,7 @@ def get_dataset():
         except: 
             print("Error occured while extraction of the dataset archive")
 
-    return OUTPUT_DIR
+    return os.path.join(OUTPUT_DIR, "Tashkeela-arabic-diacritized-text-utf8-0.3")
 
 
 
