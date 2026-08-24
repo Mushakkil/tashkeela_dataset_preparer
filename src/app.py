@@ -3,21 +3,19 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 from args_conf import parser
-
 import pandas as pd
-
-from pyarabic.araby import strip_diacritics
 
 from utils.prepare_dataset.preprocess import preprocess
 from utils.prepare_dataset.postprocess import postprocess
 from utils.prepare_dataset.split_corpus import split_corpus
+from utils.str_normalizations.normalizers import normalize_filename, strip_diacritics
 from downloader.downloader import get_dataset
 
 
-DATASETS_DIST = str("")
-DATASET_ARCHIVE_PATH = str("")
+DATASETS_DIST = ""
+DATASET_ARCHIVE_PATH = ""
 
 def main():
     """
@@ -36,15 +34,15 @@ def main():
 
         with open(path, encoding="utf-8") as file:
 
-            book_record = []
-            book_name_normalized = strip_diacritics(re.sub(r'\W+', '_', str(path.stem)))
+            book_records = []
+            book_name_normalized = normalize_filename(path.stem)
             book_database_dist = Path(f"{DATASETS_DIST}/{book_name_normalized}.csv")
 
-            if book_database_dist.exists(): 
-                print(f"{path.stem.lower()}.csv already exist. skipping")
+            if book_database_dist.is_file():
+                print(f"{book_database_dist.name} already exists. Skipping.")
                 continue
             
-            print(f"processing {path.name.lower()}")
+            print(f"processing {path.name}")
             for raw_line in file:
                 line = preprocess(raw_line)
 
@@ -58,49 +56,63 @@ def main():
                     if not sentence:
                         continue
                     
-                    book_record.append({
+                    book_records.append({
                         "FILENAME": f"{book_name_normalized}",
                         "DIACRRITIC": sentence,
                         "NON_DIACRRITIC": strip_diacritics(sentence)
                     })
             
-            try:
-                pd.DataFrame(book_record).to_csv(
-                    book_database_dist,
-                    mode="x",
-                    # compression={'method': 'bz2', 'compresslevel': 5}
-                )
-            except:
-                print(f"{path.stem}.csv already exist. skipping")
+            if not book_records:
+                print(f"No records found in {path.name} or completely filterd. Skipping.")
+                continue
+            
+
+            pd.DataFrame(book_records).to_csv(
+                book_database_dist,
+                # compression={'method': 'bz2', 'compresslevel': 5}
+            )
+            print(f"Saved {len(book_records):,} records to {book_database_dist}")
+
+
+
+def get_dataset_paths(args) -> tuple[Path, Path]:
+    """
+    Resolve the input dataset and output directory.
+    """
+    if args.download_tashkela and args.target_dir:
+        parser.error("Cannot use --download-tashkela and --target-dir together")
+
+    if not args.download_tashkela and not args.target_dir:
+        parser.error("You must use either --download-tashkela or --target-dir")
+
+    if args.download_tashkela:
+        dataset_dir = Path(get_dataset())
+        output_dir = Path("datasets") / "tashkela"
+        return dataset_dir, output_dir
+
+    dataset_dir = Path(args.target_dir).resolve()
+
+    if not dataset_dir.is_dir():
+        parser.error(f"Target directory does not exist: {dataset_dir}")
+
+    output_dir = Path("datasets") / "shamela"
+
+    return dataset_dir, output_dir
 
 
 if __name__ == "__main__":
     args = parser.parse_args()
 
+    DATASET_ARCHIVE_PATH, DATASETS_DIST = get_dataset_paths(args)
+
     if args.verbose:
         class NullDevice:
             def write(self, s):
                 pass
+
+            def flush(self, s):
+                pass
         # Redirect stdout to NullDevice
         sys.stdout = NullDevice()
 
-    if args.download_tashkela and args.target_dir:
-        raise parser.error("Cannot use --download-tashkela and --target-dir together")
-
-    if not args.download_tashkela and not args.target_dir:
-         raise parser.error("You must use either --download-tashkela or --target-dir together")
-
-    if args.download_tashkela:
-        DATASET_ARCHIVE_PATH = get_dataset()
-        DATASETS_DIST =  os.path.join("datasets", "tashkela")
-
-    if args.target_dir:
-        p = Path(args.target_dir)
-        if p.exists():
-            DATASET_ARCHIVE_PATH = p.resolve()
-            # ! ???
-            DATASETS_DIST = os.path.join("datasets", "shamela")
-        else:
-            raise parser.error("Target dir does not exist")
-
-    sys.exit(main())
+    main()

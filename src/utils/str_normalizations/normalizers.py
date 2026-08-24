@@ -1,6 +1,7 @@
 import re
 import regex
 import unicodedata
+from pyarabic.araby import strip_diacritics
 
 def remove_tags(txt: str) -> str:
     tags_pattern = r"<.*?>"
@@ -18,9 +19,11 @@ def remove_parenthesis(txt: str) -> str:
     parenthesis_pattern = regex.compile(r"\((?:[^()]++|(?R))*\)")
     return parenthesis_pattern.sub("", txt)
 
-
 def remove_bidi_controls(txt: str) -> str:
     if not txt:
         return None
 
     return re.sub(r'[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]', '', txt)
+
+def normalize_filename(path: str) -> str:
+    return strip_diacritics(re.sub(r"\W+", "_", str(path)))
