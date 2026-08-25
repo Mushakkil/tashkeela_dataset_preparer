@@ -9,6 +9,7 @@ import kagglehub
 DATASET_NAME = "linuxscout/tashkeela"
 ARCHIVE_DIST = Path(kagglehub.dataset_download(DATASET_NAME, ))
 OUTPUT_DIR = Path("datasets_archive")
+DATASET_DIST = os.path.join(OUTPUT_DIR, "Tashkeela-arabic-diacritized-text-utf8-0.3")
 
 # Download the dataset from Kaggle, then unpack it into OUTPUT_DIR (dataset_archived)
 def get_dataset():
@@ -26,7 +27,7 @@ def get_dataset():
         except: 
             print("Error occured while extraction of the dataset archive")
 
-    return os.path.join(OUTPUT_DIR, "Tashkeela-arabic-diacritized-text-utf8-0.3")
+    return DATASET_DIST
 
 
 
@@ -59,9 +60,9 @@ def text_and_safe_mode_filter(member, path):
         return None
 
 
-def extracted_dataset_exsits() -> bool:
+def extracted_dataset_exists() -> bool:
     """
     prevent re-extract existing dataset
     # might be source of future bug. file do exist, but empty. 
     """
-    return list(ARCHIVE_DIST.rglob(OUTPUT_DIR)).__len__() == 390
+    return list(ARCHIVE_DIST.rglob(OUTPUT_DIR)).__len__() >= 300
