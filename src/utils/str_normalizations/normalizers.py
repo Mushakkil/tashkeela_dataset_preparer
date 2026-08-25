@@ -20,9 +20,6 @@ def remove_parenthesis(txt: str) -> str:
     return parenthesis_pattern.sub("", txt)
 
 def remove_bidi_controls(txt: str) -> str:
-    if not txt:
-        return None
-
     return re.sub(r'[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]', '', txt)
 
 def normalize_filename(path: str) -> str:
