@@ -7,6 +7,10 @@ from utils.str_normalizations.normalizers import (
     remove_parenthesis,
 )
 
+# Define a range in which each sentance will be measured aginst
+DEF_RANGE_MAX = 40
+DEF_RANGE_MIN = 5
+
 def postprocess(txt: str) -> str:
     """
     Each sentance is post-processed after splitting.
@@ -23,7 +27,6 @@ def postprocess(txt: str) -> str:
         lambda x: re.sub(r"\s+", " ", x),
         str.strip,
     ] 
-    has_min_discretes(txt)
 
     for procedure in procedures:
         txt = procedure(txt)
@@ -46,15 +49,17 @@ def has_discretes(txt: str) -> str:
 
     return pattern.search(txt)
 
+
 def is_valid_sentance(txt: str) -> bool:
     if not txt or not txt.strip():
         return False
 
-    if not has_discretes(txt):
+    if not has_discretes(txt) or not in_range(txt):
         return False
 
     return has_min_discretes(txt)
     
+
 def has_min_discretes(txt: str) -> bool:
     """
     Ensure that each sentance has least 2
@@ -67,5 +72,9 @@ def has_min_discretes(txt: str) -> bool:
 
     return (discretes_count / len(words)) >= 2.2 # ! Experimental??
 
-# @TODO
-# def in_range(txt: str) -> bool:
+
+def in_range(txt: str | list) -> bool:
+    if isinstance(txt, str):
+        txt = txt.split()
+    
+    return DEF_RANGE_MIN <= len(txt) <= DEF_RANGE_MAX
