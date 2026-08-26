@@ -47,5 +47,6 @@ target/
 
 # Project specific
 dataset_archived/
+datasets_archive/
 Datasets/
 *.csv
