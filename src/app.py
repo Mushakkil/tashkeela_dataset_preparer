@@ -62,14 +62,16 @@ def main():
                         "NON_DIACRRITIC": strip_diacritics(sentence)
                     })
             
-            if not book_records:
+            # filter books that have less than 200 sample
+            # This will ensure better evaluation
+            if not book_records or len(book_records) < 200:
                 print(f"No records found in {path.name} or completely filterd. Skipping.")
                 continue
             
 
             pd.DataFrame(book_records).to_csv(
                 book_database_dist,
-                # compression={'method': 'bz2', 'compresslevel': 5}
+                index=False,
             )
             print(f"Saved {len(book_records):,} records to {book_database_dist}")
 
