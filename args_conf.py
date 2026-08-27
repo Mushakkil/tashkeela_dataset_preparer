@@ -9,14 +9,8 @@ parser.add_argument(
 	"-D",
 	"--target-dir",
 	type=str,
+	required=True,
 	help="Directory containing the .txt files",
-)
-
-parser.add_argument(
-	"--download-tashkela",
-	action="store_true",
-	required=False,
-	help="use it if you want to build your dataset from tashkela ",
 )
 
 parser.add_argument(

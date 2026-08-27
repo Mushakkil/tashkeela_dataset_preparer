@@ -1,9 +1,18 @@
 import re
 
-from utils.prepare_dataset.postprocess import in_range, DEF_RANGE_MAX, DEF_RANGE_MIN
-
 SENTENCE_ENDERS = r"[.!?؟\n\r]"
 CLAUSE_SEPARATORS = r"[,،:;؛()\[\]{}«»]"
+
+# Define a range in which each sentance will be measured aginst
+DEF_RANGE_MAX = 40
+DEF_RANGE_MIN = 5
+
+
+def in_range(txt: str | list) -> bool:
+	if isinstance(txt, str):
+		txt = txt.split()
+
+	return DEF_RANGE_MIN <= len(txt) <= DEF_RANGE_MAX
 
 
 def split_corpus(line: str) -> list[str]:

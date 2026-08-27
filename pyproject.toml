@@ -1,10 +1,15 @@
 [project]
 name = "tashkeela_dataset_preparer"
 version = "0.0.1-Alpha"
-requires-python = ">=3.10"
+requires-python = ">=3.13,<3.14"
 dependencies = [
-    "kagglehub>=1.0.2",
     "pandas>=2.3.3",
     "pyarabic>=0.6.15",
-    "regex>=2026.7.19",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.3.0",
+    "jupyter>=1.1.1",
+    "matplotlib>=3.11.1",
 ]
