@@ -1,5 +1,6 @@
 import hashlib
 import json
+import random
 import shutil
 import unicodedata
 from collections import Counter
@@ -29,12 +30,20 @@ MAX_CHAR_LEN = 997  # char length p99
 NON_ARABIC_DOMINANT_RATIO = 0.3  # matches the EDA notebook's outlier check
 MIN_CHAR_FREQ = 100  # characters rarer than this in the corpus are treated as noise
 
+# The Sadeed_Tashkeela source only ships train/test parquet shards, but the
+# plan's training step needs a held-out validation split for early stopping
+# and checkpointing. VAL_RATIO of the *books* (not individual sentences) in
+# train.csv are carved out into "val" so a book's sentences never end up
+# split across train and val.
+VAL_RATIO = 0.1
+VAL_SEED = 42
+
 TASHKEEL = set(araby.TASHKEEL)
 
 
 def main() -> None:
 	# This script always rebuilds the processed dataset from scratch.
-	for split in ("train", "test"):
+	for split in ("train", "val", "test"):
 		split_dir = PROCESSED_DIR / split
 		if split_dir.exists():
 			shutil.rmtree(split_dir)
@@ -44,9 +53,11 @@ def main() -> None:
 	allowlist = build_char_allowlist(TRAIN_PATH)
 	print(f"  {len(allowlist):,} characters allowed")
 
-	print("[2/3] Cleaning train ...")
+	print("[2/3] Cleaning train (carving out a val split by book) ...")
 	diacritic_counts = Counter()
-	train_stats = process_split(TRAIN_PATH, "train", allowlist, diacritic_counts, dedup=True)
+	train_stats = process_split(
+		TRAIN_PATH, "train", allowlist, diacritic_counts, dedup=True, val_ratio=VAL_RATIO
+	)
 
 	print("[3/3] Cleaning test ...")
 	# diacritic_vocab is built from train-only counts above, so test gets its
@@ -140,18 +151,34 @@ def extract_diacritic_labels(output_text: str) -> list[str]:
 	return labels
 
 
+def split_books_for_validation(book_names: list[str], val_ratio: float, seed: int) -> set[str]:
+	"""
+	Deterministically pick a whole-book subset for validation. Splitting by
+	book (not by sentence) keeps related passages from the same book out of
+	both splits at once, so val stays a genuine held-out signal.
+	"""
+	shuffled = sorted(book_names)  # sort first so shuffling doesn't depend on dict iteration order
+	random.Random(seed).shuffle(shuffled)
+	n_val = round(len(shuffled) * val_ratio)
+	return set(shuffled[:n_val])
+
+
 def process_split(
 	src_path: str,
 	split_name: str,
 	allowlist: set[str],
 	diacritic_counts: Counter,
 	dedup: bool,
+	val_ratio: float | None = None,
 ) -> dict:
 	"""
 	Clean every row, group the surviving sentences by book, and write one
 	.txt file per book (one diacritized sentence per line — matching the
 	Shamela pipeline's output format). The non-diacritized form isn't
 	stored; it's derivable at training time via `araby.strip_tashkeel`.
+
+	When val_ratio is set, a subset of books is redirected from split_name
+	into a "val" split instead (see split_books_for_validation).
 	"""
 	stats = {"n_in": 0, "n_out": 0, "n_dropped_clean": 0, "n_dropped_dup": 0}
 	seen_hashes = set()
@@ -178,14 +205,25 @@ def process_split(
 			book_sentences.setdefault(row.filename, []).append(cleaned)
 			stats["n_out"] += 1
 
+	val_books = (
+		split_books_for_validation(list(book_sentences), val_ratio, VAL_SEED) if val_ratio else set()
+	)
+
+	split_counts: dict[str, dict[str, int]] = {}
 	for filename, sentences in book_sentences.items():
 		book_name = Path(filename).name  # guard against any path separators in the source field
 		if not book_name.endswith(".txt"):
 			book_name += ".txt"
-		out_path = PROCESSED_DIR / split_name / book_name
+
+		target_split = "val" if filename in val_books else split_name
+		out_path = PROCESSED_DIR / target_split / book_name
 		out_path.write_text("\n".join(sentences) + "\n", encoding="utf-8")
 
-	stats["n_books"] = len(book_sentences)
+		counts = split_counts.setdefault(target_split, {"n_books": 0, "n_sentences": 0})
+		counts["n_books"] += 1
+		counts["n_sentences"] += len(sentences)
+
+	stats["splits"] = split_counts
 	return stats
 
 
