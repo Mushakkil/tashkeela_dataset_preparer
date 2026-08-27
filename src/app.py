@@ -1,17 +1,11 @@
 import os
-import re
 import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from args_conf import parser
-import pandas as pd
 
-from utils.prepare_dataset.preprocess import preprocess
-from utils.prepare_dataset.postprocess import postprocess
 from utils.prepare_dataset.split_corpus import split_corpus
-from utils.str_normalizations.normalizers import normalize_filename, strip_diacritics
-from downloader.downloader import get_dataset
 
 
 DATASETS_DIST = ""
@@ -19,9 +13,9 @@ DATASET_ARCHIVE_PATH = ""
 
 def main():
     """
-    Iterate through all files inside dataset_archived
-    process each file, pre-process it, then post-process each sentance
-    create DataFrame for each file, then save it using the {file name}.csv
+    Iterate through all files inside dataset_archived, split each line into
+    sentences, and save the sentences for each source file as {file name}.txt
+    (one sentence per line).
 
     @auther HUiLAA
     @TODO: reduce the complexity problem
@@ -29,51 +23,30 @@ def main():
     os.makedirs(DATASETS_DIST, exist_ok=True)
 
     for path in Path(DATASET_ARCHIVE_PATH).rglob("*"):
-        if not path.is_file(): 
+        if not path.is_file():
             continue
 
         with open(path, encoding="utf-8") as file:
 
-            book_records = []
-            book_name_normalized = normalize_filename(path.stem)
-            book_database_dist = Path(f"{DATASETS_DIST}/{book_name_normalized}.csv")
+            book_sentences = []
+            book_dist = Path(f"{DATASETS_DIST}/{path.stem}.txt")
 
-            if book_database_dist.is_file():
-                print(f"{book_database_dist.name} already exists. Skipping.")
+            if book_dist.is_file():
+                print(f"{book_dist.name} already exists. Skipping.")
                 continue
-            
+
             print(f"processing {path.name}")
             for raw_line in file:
-                line = preprocess(raw_line)
+                book_sentences.extend(split_corpus(raw_line))
 
-                if not line:
-                    continue
-
-                sentences = split_corpus(line)
-                for sentence in sentences:
-                    sentence = postprocess(sentence)
-
-                    if not sentence:
-                        continue
-                    
-                    book_records.append({
-                        "FILENAME": f"{book_name_normalized}",
-                        "DIACRRITIC": sentence,
-                        "NON_DIACRRITIC": strip_diacritics(sentence)
-                    })
-            
             # filter books that have less than 200 sample
             # This will ensure better evaluation
-            if len(book_records) < 200:
+            if len(book_sentences) < 200:
                 print(f"No records found in {path.name} or completely filterd. Skipping.")
                 continue
-            
 
-            pd.DataFrame(book_records).to_csv(
-                book_database_dist,
-                index=False,
-            )
-            print(f"Saved {len(book_records):,} records to {book_database_dist}")
+            book_dist.write_text("\n".join(book_sentences) + "\n", encoding="utf-8")
+            print(f"Saved {len(book_sentences):,} sentences to {book_dist}")
 
 
 
@@ -81,17 +54,6 @@ def get_dataset_paths(args) -> tuple[Path, Path]:
     """
     Resolve the input dataset and output directory.
     """
-    if args.download_tashkela and args.target_dir:
-        parser.error("Cannot use --download-tashkela and --target-dir together")
-
-    if not args.download_tashkela and not args.target_dir:
-        parser.error("You must use either --download-tashkela or --target-dir")
-
-    if args.download_tashkela:
-        dataset_dir = Path(get_dataset())
-        output_dir = Path("datasets") / "tashkela"
-        return dataset_dir, output_dir
-
     dataset_dir = Path(args.target_dir).resolve()
 
     if not dataset_dir.is_dir():
