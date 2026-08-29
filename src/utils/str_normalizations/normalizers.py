@@ -1,6 +1,5 @@
 import re
 import regex
-import unicodedata
 from pyarabic.araby import strip_diacritics
 
 def remove_tags(txt: str) -> str:
@@ -12,7 +11,7 @@ def remove_digits(txt: str) -> str:
     return re.sub(pattern=digits_pattern, repl="", string=txt)
 
 def remove_specials(txt: str) -> str:
-    specials_pattern = r"[-\"\'#/@;؛:_<>{}`﴾﴿﵈ﷺے+=~&*|\(\)\[\]«»%.!?,،a-zA-Z0-9٠-٩]+"
+    specials_pattern = r"[-\"\'#/@;؛:_<>{}`﴾﴿﵈﵄ﷺ﷿﵇﷽¬﷾ے+=~&*|\(\)\[\]«»%.!?,،a-zA-Z0-9٠-٩]+"
     return re.sub(pattern=specials_pattern, repl="", string=txt)
 
 def remove_parenthesis(txt: str) -> str:
