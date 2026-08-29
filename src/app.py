@@ -57,9 +57,9 @@ def main():
                         continue
                     
                     book_records.append({
-                        "FILENAME": f"{book_name_normalized}",
-                        "DIACRRITIC": sentence,
-                        "NON_DIACRRITIC": strip_diacritics(sentence)
+                        "filename": f"{book_name_normalized}",
+                        "output": sentence,
+                        "input": strip_diacritics(sentence)
                     })
             
             # filter books that have less than 200 sample
