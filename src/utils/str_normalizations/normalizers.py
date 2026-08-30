@@ -1,5 +1,6 @@
 import re
 import regex
+import unicodedata
 from pyarabic.araby import strip_diacritics
 
 def remove_tags(txt: str) -> str:
@@ -23,3 +24,6 @@ def remove_bidi_controls(txt: str) -> str:
 
 def normalize_filename(path: str) -> str:
     return strip_diacritics(re.sub(r"\W+", "_", str(path)))
+
+def NFS_normalization(txt: str) -> str:
+    return unicodedata.normalize("NFC", text)
