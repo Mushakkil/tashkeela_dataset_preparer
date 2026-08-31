@@ -40,24 +40,11 @@ def postprocess(txt: str) -> str:
     return txt
 
 
-def has_discretes(txt: str) -> str:
-    """
-    Ensure only lines with discretes to exist
-    """
-    pattern = re.compile(
-        "[" + re.escape("".join(TASHKEEL)) + "]",
-        re.UNICODE
-    )
-
-    return pattern.search(txt)
-
-
 def is_valid_sentance(txt: str) -> bool:
     if not txt or not txt.strip():
         return False
 
-    if not has_discretes(txt) or not \
-        in_range(txt) or not \
+    if in_range(txt) or not \
         has_acceptable_bare_word_ratio(txt):
         return False
 

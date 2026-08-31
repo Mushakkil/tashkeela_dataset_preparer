@@ -53,6 +53,8 @@ PUNCTUATION_CHARS = [
     "\u2013",  # –  EN DASH
     "\u00B7",  # ·  MIDDLE DOT
     "\u005E",  # ^  CIRCUMFLEX ACCENT
+    "\u00BB",  # »
+    "\u00AB",  # «
 ]
 
 
