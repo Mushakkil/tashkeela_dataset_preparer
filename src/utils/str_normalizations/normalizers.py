@@ -26,4 +26,4 @@ def normalize_filename(path: str) -> str:
     return strip_diacritics(re.sub(r"\W+", "_", str(path)))
 
 def NFS_normalization(txt: str) -> str:
-    return unicodedata.normalize("NFC", text)
+    return unicodedata.normalize("NFC", txt)

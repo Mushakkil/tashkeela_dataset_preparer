@@ -3,7 +3,8 @@ import re
 from utils.str_normalizations.normalizers import (
     remove_tags,
     remove_digits,
-    remove_bidi_controls
+    remove_bidi_controls,
+    NFS_normalization
 )
 from pyarabic.araby import (
     fix_spaces,
@@ -19,6 +20,7 @@ def preprocess(txt: str) -> str:
         return None
     
     procedures = [
+        NFS_normalization,
         fix_spaces,
         autocorrect,
         remove_tags,
