@@ -1,4 +1,3 @@
-import os
 import stat
 import tarfile
 
@@ -9,9 +8,8 @@ import kagglehub
 DATASET_NAME = "linuxscout/tashkeela"
 ARCHIVE_DIST = Path(kagglehub.dataset_download(DATASET_NAME, ))
 OUTPUT_DIR = Path("datasets_archive")
-DATASET_DIST = os.path.join(OUTPUT_DIR, "Tashkeela-arabic-diacritized-text-utf8-0.3")
+DATASET_DIST = OUTPUT_DIR / "Tashkeela-arabic-diacritized-text-utf8-0.3"
 
-# Download the dataset from Kaggle, then unpack it into OUTPUT_DIR (dataset_archived)
 def get_dataset():
     """
     Download the dataset from Kaggle, then unpack it into OUTPUT_DIR (dataset_archived)
@@ -27,8 +25,13 @@ def get_dataset():
         try:
             with tarfile.open(archives[0], "r:bz2") as tar:
                 tar.extractall(OUTPUT_DIR, filter=text_and_safe_mode_filter)
-        except: 
-            print("Error occured while extraction of the dataset archive")
+        except FileNotFoundError as fe: 
+            print("No archive files found", fe)
+        except tarfile.TarError as te:
+            print("Error occured while extraction of the dataset archive", te)
+
+    else:
+        print(f"Extracted archives already exists at {DATASET_DIST}. Skipping")
 
     return DATASET_DIST
 
@@ -68,4 +71,4 @@ def extracted_dataset_exists() -> bool:
     prevent re-extract existing dataset
     # might be source of future bug. file do exist, but empty. 
     """
-    return list(ARCHIVE_DIST.rglob(OUTPUT_DIR)).__len__() >= 300
+    return len(list(DATASET_DIST.rglob("*"))) >= 300
