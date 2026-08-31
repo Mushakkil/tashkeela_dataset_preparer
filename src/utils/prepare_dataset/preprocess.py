@@ -9,6 +9,7 @@ from utils.str_normalizations.normalizers import (
 from pyarabic.araby import (
     fix_spaces,
     autocorrect,
+    strip_tatweel
 )
 
 def preprocess(txt: str) -> str:
@@ -21,6 +22,7 @@ def preprocess(txt: str) -> str:
         str.strip,
         NFS_normalization,
         fix_spaces,
+        strip_tatweel,
         autocorrect,
         remove_tags,
         remove_digits,
