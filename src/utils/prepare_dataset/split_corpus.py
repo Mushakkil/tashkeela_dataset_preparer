@@ -2,6 +2,7 @@ import re
 
 from utils.prepare_dataset.postprocess import in_range, DEF_RANGE_MAX, DEF_RANGE_MIN
 
+
 SENTENCE_ENDERS = r"[.!?؟\n\r]"
 CLAUSE_SEPARATORS = r"[,،:;؛()\[\]{}«»]"
 

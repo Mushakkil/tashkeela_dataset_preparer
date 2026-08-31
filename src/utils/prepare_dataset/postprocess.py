@@ -7,7 +7,7 @@ from utils.str_normalizations.normalizers import (
     remove_parenthesis,
 )
 
-# Define a range in which each sentance will be measured aginst
+# Define range in which each sentance will be measured aginst
 DEF_RANGE_MAX = 40
 DEF_RANGE_MIN = 5
 
@@ -44,7 +44,6 @@ def has_discretes(txt: str) -> str:
     """
     Ensure only lines with discretes to exist
     """
-        
     pattern = re.compile(
         "[" + re.escape("".join(TASHKEEL)) + "]",
         re.UNICODE

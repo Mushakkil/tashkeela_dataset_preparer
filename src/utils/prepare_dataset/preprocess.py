@@ -16,10 +16,9 @@ def preprocess(txt: str) -> str:
     each file is pre-processed.
     @retrun pre-processed text
     """
-    if not str.strip(txt):
-        return None
     
     procedures = [
+        str.strip,
         NFS_normalization,
         fix_spaces,
         autocorrect,

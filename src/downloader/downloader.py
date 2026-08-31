@@ -13,6 +13,9 @@ DATASET_DIST = os.path.join(OUTPUT_DIR, "Tashkeela-arabic-diacritized-text-utf8-
 
 # Download the dataset from Kaggle, then unpack it into OUTPUT_DIR (dataset_archived)
 def get_dataset():
+    """
+    Download the dataset from Kaggle, then unpack it into OUTPUT_DIR (dataset_archived)
+    """
     if not extracted_dataset_exists():
         OUTPUT_DIR.mkdir(exist_ok=True)
 

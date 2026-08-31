@@ -22,6 +22,6 @@ parser.add_argument(
 parser.add_argument(
 	"-v",
     "--verbose",
-    action="store_true",
+    action="store_false",
     help="disable all logs messages form appereing in stdout"
 )
