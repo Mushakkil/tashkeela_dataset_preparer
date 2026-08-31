@@ -2,17 +2,18 @@ import os
 import re
 import sys
 from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-from args_conf import parser
 import pandas as pd
 
-from utils.prepare_dataset.preprocess import preprocess
-from utils.prepare_dataset.postprocess import postprocess
-from utils.prepare_dataset.split_corpus import split_corpus
-from utils.str_normalizations.normalizers import normalize_filename, strip_diacritics
-from downloader.downloader import get_dataset
+from args_conf import parser
+from args_parse import get_dataset_paths
 
+from utils.__init__ import (
+    split_corpus, normalize_filename,
+    preprocess, postprocess,
+    strip_diacritics
+)
 
 DATASETS_DIST = ""
 DATASET_ARCHIVE_PATH = ""
@@ -26,93 +27,78 @@ def main():
     @auther HUiLAA
     @TODO: reduce the complexity problem
     """
-    os.makedirs(DATASETS_DIST, exist_ok=True)
+    datasets_dist = Path(DATASETS_DIST).resolve()
+    os.makedirs(datasets_dist, exist_ok=True)
 
-    for path in Path(DATASET_ARCHIVE_PATH).rglob("*"):
-        if not path.is_file(): 
-            continue
+    archive_path = Path(DATASET_ARCHIVE_PATH).resolve()
+    paths = [p for p in archive_path.rglob("*") if p.is_file()]
 
-        with open(path, encoding="utf-8") as file:
+    # leave a single core free
+    max_workers = max(1, (os.cpu_count() or 1) - 1)
 
-            book_records = []
-            book_name_normalized = normalize_filename(path.stem)
-            book_database_dist = Path(f"{DATASETS_DIST}/{book_name_normalized}.csv")
+    # Parallelization
+    with ProcessPoolExecutor(max_workers=max_workers) as executor:
+        futures = {
+            executor.submit(process_book, p, datasets_dist): p
+            for p in paths
+        }
+        for future in as_completed(futures):
+            path = futures[future]
+            try:
+                result = future.result()
+                if result:
+                    print(result)
+            except Exception as e:
+                print(f"Failed on {path.name}: {e}")
 
-            if book_database_dist.is_file():
-                print(f"{book_database_dist.name} already exists. Skipping.")
+
+def process_book(path: Path, datasets_dist: Path) -> str | None:
+    if not path.is_file():
+        return None
+    
+    book_name_normalized = normalize_filename(path.stem)
+    book_database_dist = datasets_dist / f"{book_name_normalized}.csv"
+
+    if book_database_dist.is_file():
+        return f"{book_database_dist.name} already exists. Skipping."
+
+    book_records = []
+    with open(path, encoding="utf-8") as file:
+        for raw_line in file:
+            line = preprocess(raw_line)
+
+            if not line:
                 continue
-            
-            print(f"processing {path.name}")
-            for raw_line in file:
-                line = preprocess(raw_line)
 
-                if not line:
+            for sentence in split_corpus(line):
+                sentence = postprocess(sentence)
+
+                if not sentence:
                     continue
 
-                sentences = split_corpus(line)
-                for sentence in sentences:
-                    sentence = postprocess(sentence)
+                book_records.append({
+                    "filename": book_name_normalized,
+                    "output": sentence,
+                    "input": strip_diacritics(sentence),
+                })
 
-                    if not sentence:
-                        continue
-                    
-                    book_records.append({
-                        "filename": f"{book_name_normalized}",
-                        "output": sentence,
-                        "input": strip_diacritics(sentence)
-                    })
-            
-            # filter books that have less than 200 sample
-            # This will ensure better evaluation
-            if len(book_records) < 200:
-                print(f"No records found in {path.name} or completely filterd. Skipping.")
-                continue
-            
+    if len(book_records) < 200:
+        return f"No records found in {path.name} or completely filtered. Skipping."
 
-            pd.DataFrame(book_records).to_csv(
-                book_database_dist,
-                index=False,
-            )
-            print(f"Saved {len(book_records):,} records to {book_database_dist}")
-
-
-
-def get_dataset_paths(args) -> tuple[Path, Path]:
-    """
-    Resolve the input dataset and output directory.
-    """
-    if args.download_tashkela and args.target_dir:
-        parser.error("Cannot use --download-tashkela and --target-dir together")
-
-    if not args.download_tashkela and not args.target_dir:
-        parser.error("You must use either --download-tashkela or --target-dir")
-
-    if args.download_tashkela:
-        dataset_dir = Path(get_dataset())
-        output_dir = Path("datasets") / "tashkela"
-        return dataset_dir, output_dir
-
-    dataset_dir = Path(args.target_dir).resolve()
-
-    if not dataset_dir.is_dir():
-        parser.error(f"Target directory does not exist: {dataset_dir}")
-
-    output_dir = Path("datasets") / "shamela"
-
-    return dataset_dir, output_dir
-
+    pd.DataFrame(book_records).to_csv(book_database_dist, index=False)
+    return f"Saved {len(book_records):,} records to {book_database_dist}"
 
 if __name__ == "__main__":
     args = parser.parse_args()
 
     DATASET_ARCHIVE_PATH, DATASETS_DIST = get_dataset_paths(args)
 
-    if args.verbose:
+    if not args.verbose:
         class NullDevice:
             def write(self, s):
                 pass
 
-            def flush(self, s):
+            def flush(self):
                 pass
         # Redirect stdout to NullDevice
         sys.stdout = NullDevice()
